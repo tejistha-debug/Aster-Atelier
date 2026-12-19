@@ -4,7 +4,7 @@ import {
   addDoc,
   deleteDoc,
   doc,
-  setDoc
+  updateDoc
 } from "firebase/firestore";
 
 import { db } from "./firebase";
@@ -1091,23 +1091,15 @@ onChange={async (e) => {
       data.secure_url
     );
 
-    let thumbnailURL;
+  // Videos get an automatic thumbnail.
+// PDFs will use a separately uploaded preview image.
 
-    if (
-      uploadedFile.type ===
-      "application/pdf"
-    ) {
-      thumbnailURL =
-        `https://res.cloudinary.com/${CLOUD_NAME}/image/upload/pg_1/${data.public_id}.jpg`;
-    }
-    else {
-      thumbnailURL =
-        `https://res.cloudinary.com/${CLOUD_NAME}/video/upload/so_0/${data.public_id}.jpg`;
-    }
+if (uploadedFile.type.startsWith("video")) {
+  const thumbnailURL =
+    `https://res.cloudinary.com/${CLOUD_NAME}/video/upload/so_0/${data.public_id}.jpg`;
 
-    setThumbnail(
-      thumbnailURL
-    );
+  setThumbnail(thumbnailURL);
+}
   }
   catch (err) {
     console.error(err);
@@ -1122,6 +1114,60 @@ onChange={async (e) => {
     bg-white
   "
 />
+
+{/* PROJECT THUMBNAIL */}
+<div className="space-y-2">
+
+  <label className="block text-[#253847] font-medium">
+    Project Preview Image (JPG / PNG)
+  </label>
+
+  <input
+    type="file"
+    accept="image/jpeg,image/png,image/webp"
+    onChange={async (e) => {
+      try {
+        const imageFile = e.target.files[0];
+        if (!imageFile) return;
+
+        const formData = new FormData();
+        formData.append("file", imageFile);
+        formData.append("upload_preset", UPLOAD_PRESET);
+
+        const response = await fetch(
+          `https://api.cloudinary.com/v1_1/${CLOUD_NAME}/image/upload`,
+          {
+            method: "POST",
+            body: formData,
+          }
+        );
+
+        const data = await response.json();
+
+        if (!response.ok) {
+          throw new Error(data.error?.message || "Upload failed");
+        }
+
+        setThumbnail(data.secure_url);
+        alert("Preview image uploaded!");
+      } catch (err) {
+        console.error(err);
+        alert(err.message);
+      }
+    }}
+    className="w-full p-3 rounded-lg border bg-white"
+  />
+
+  {thumbnail && (
+    <img
+      src={thumbnail}
+      alt="Project preview"
+      className="w-full h-40 object-cover rounded-lg"
+    />
+  )}
+
+</div>
+
             {/* SAVE */}
             <button
               onClick={addProject}
