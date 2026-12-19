@@ -4,22 +4,30 @@ import {
   addDoc,
   deleteDoc,
   doc,
-  updateDoc
+  updateDoc,
 } from "firebase/firestore";
 
 import { db } from "./firebase";
 
+import {
+  CLOUD_NAME,
+  UPLOAD_PRESET,
+} from "./cloudinary";
+
 import servicesBg from "./assets/services-bg.png";
 import architectureBg from "./assets/architecture-bg.jpg";
+
 import { useState, useEffect } from "react";
+
+
 export default function App() {
   const [entered, setEntered] = useState(false);
   const [page, setPage] = useState(0);
 
   const pages = [
-    <AboutPage />,
-    <ServicesPage />,
-    <PortfolioPage />,
+    <AboutPage key="about" />,
+    <ServicesPage key="services" />,
+    <PortfolioPage key="portfolio" />,
   ];
 
   const nextPage = () => {
@@ -45,10 +53,17 @@ export default function App() {
   );
 }
 
+
+// --------------------------------------------------
+// INTRO
+// --------------------------------------------------
+
 function Intro({ onEnter }) {
   const [open, setOpen] = useState(false);
 
   const handleClick = () => {
+    if (open) return;
+
     setOpen(true);
 
     setTimeout(() => {
@@ -57,21 +72,50 @@ function Intro({ onEnter }) {
   };
 
   return (
-    <div className="h-screen bg-[#111921] flex items-center justify-center overflow-hidden">
-
+    <div
+      className="
+        min-h-[100svh]
+        w-full
+        bg-[#111921]
+        flex
+        items-center
+        justify-center
+        overflow-hidden
+        px-6
+      "
+    >
       <div
         onClick={handleClick}
+        role="button"
+        tabIndex={0}
+        onKeyDown={(e) => {
+          if (e.key === "Enter" || e.key === " ") {
+            e.preventDefault();
+            handleClick();
+          }
+        }}
         className="
           relative
-          w-56
-          h-96
+          w-[min(65vw,224px)] md:w-56
+          h-[min(65svh,384px)] min-h-[260px] md:h-96 md:min-h-0
           cursor-pointer
           perspective-[2000px]
+          select-none
         "
       >
-
         {/* OUTER FRAME */}
-        <div className="absolute inset-0 border-[6px] border-[#7E632E] rounded-sm shadow-[0_0_60px_rgba(0,0,0,0.7)] z-30" />
+        <div
+          className="
+            absolute
+            inset-0
+            border-[6px]
+            border-[#7E632E]
+            rounded-sm
+            shadow-[0_0_60px_rgba(0,0,0,0.7)]
+            z-30
+            pointer-events-none
+          "
+        />
 
         {/* LEFT DOOR */}
         <div
@@ -112,42 +156,55 @@ function Intro({ onEnter }) {
             ${open ? "translate-x-full rotate-y-[35deg]" : ""}
           `}
         />
+
         {/* TEXT */}
-        <div className="absolute inset-0 flex items-center justify-center z-40">
-          <p className="text-[#111921] tracking-[0.5em] text-sm uppercase">
+        <div
+          className="
+            absolute
+            inset-0
+            flex
+            items-center
+            justify-center
+            z-40
+            pointer-events-none
+          "
+        >
+          <p
+            className="
+              text-[#111921]
+              tracking-[0.35em]
+              sm:tracking-[0.5em]
+              text-xs
+              sm:text-sm
+              uppercase
+            "
+          >
             Enter
           </p>
         </div>
-
       </div>
-
     </div>
   );
 }
 
-function MainSite({ page, onNext, onBack }) {
 
+// --------------------------------------------------
+// MAIN SITE NAVIGATION
+// --------------------------------------------------
+
+function MainSite({ page, onNext, onBack }) {
   const [showNav, setShowNav] = useState(true);
 
   useEffect(() => {
-
     const handleScroll = () => {
-
-      if (window.scrollY > 80) {
-        setShowNav(false);
-      } else {
-        setShowNav(true);
-      }
+      setShowNav(window.scrollY <= 80);
     };
 
     window.addEventListener("scroll", handleScroll);
 
-    return () =>
-      window.removeEventListener(
-        "scroll",
-        handleScroll
-      );
-
+    return () => {
+      window.removeEventListener("scroll", handleScroll);
+    };
   }, []);
 
   return (
@@ -160,7 +217,6 @@ function MainSite({ page, onNext, onBack }) {
         scroll-smooth
       "
     >
-
       {/* PAGE CONTENT */}
       <div className="min-h-screen">
         {page}
@@ -170,11 +226,16 @@ function MainSite({ page, onNext, onBack }) {
       <div
         className={`
           fixed
-          bottom-14
+          bottom-6
+          sm:bottom-10
+          md:bottom-14
           w-full
           flex
           justify-between
-          px-40
+          px-5
+          sm:px-8
+          md:px-16
+          lg:px-40
           pointer-events-none
           transition-all
           duration-500
@@ -187,14 +248,14 @@ function MainSite({ page, onNext, onBack }) {
           }
         `}
       >
-
         {/* BACK */}
         <button
           onClick={onBack}
           className="
             flex
             items-center
-            gap-3
+            gap-2
+            sm:gap-3
             text-[#7E632E]
             hover:-translate-x-1
             transition
@@ -202,9 +263,11 @@ function MainSite({ page, onNext, onBack }) {
             pointer-events-auto
           "
         >
-          <span className="text-5xl">←</span>
+          <span className="text-3xl sm:text-4xl md:text-5xl">
+            ←
+          </span>
 
-          <span className="uppercase tracking-[0.2em] text-sm">
+          <span className="uppercase tracking-[0.15em] sm:tracking-[0.2em] text-xs sm:text-sm">
             Back
           </span>
         </button>
@@ -215,7 +278,8 @@ function MainSite({ page, onNext, onBack }) {
           className="
             flex
             items-center
-            gap-3
+            gap-2
+            sm:gap-3
             text-[#7E632E]
             hover:translate-x-1
             transition
@@ -223,23 +287,41 @@ function MainSite({ page, onNext, onBack }) {
             pointer-events-auto
           "
         >
-          <span className="uppercase tracking-[0.2em] text-sm">
+          <span className="uppercase tracking-[0.15em] sm:tracking-[0.2em] text-xs sm:text-sm">
             Next
           </span>
 
-          <span className="text-5xl">→</span>
+          <span className="text-3xl sm:text-4xl md:text-5xl">
+            →
+          </span>
         </button>
-
       </div>
-
     </div>
   );
 }
 
+
+// --------------------------------------------------
+// ABOUT PAGE
+// --------------------------------------------------
+
 function AboutPage() {
   return (
-    <div className="relative w-full min-h-screen overflow-hidden flex items-center justify-center">
-
+    <div
+      className="
+        relative
+        w-full
+        min-h-screen
+        overflow-hidden
+        flex
+        flex-col
+        items-center
+        justify-center
+        md:flex
+        md:items-center
+        md:justify-center
+      "
+    >
       {/* MAIN BACKGROUND IMAGE */}
       <img
         src={architectureBg}
@@ -257,42 +339,53 @@ function AboutPage() {
       />
 
       {/* TOP LEFT LINE */}
-      <div className="
-        absolute
-        top-16
-        left-20
-        w-80
-        h-[1px]
-        bg-[#7E632E]
-        opacity-40
-        rotate-[10deg]
-      " />
+      <div
+        className="
+          hidden
+          md:block
+          absolute
+          top-16
+          left-20
+          w-80
+          h-[1px]
+          bg-[#7E632E]
+          opacity-40
+          rotate-[10deg]
+        "
+      />
 
       {/* BOTTOM RIGHT LINE */}
-      <div className="
-        absolute
-        bottom-28
-        right-24
-        w-80
-        h-[1px]
-        bg-[#7E632E]
-        opacity-30
-        rotate-[-10deg]
-      " />
+      <div
+        className="
+          hidden
+          md:block
+          absolute
+          bottom-28
+          right-24
+          w-80
+          h-[1px]
+          bg-[#7E632E]
+          opacity-30
+          rotate-[-10deg]
+        "
+      />
 
       {/* LEFT DRAWING FRAME */}
-      <div className="
-        absolute
-        left-24
-        bottom-32
-        w-64
-        h-64
-        border
-        border-[#D8CEB9]
-        backdrop-blur-[1px]
-        overflow-hidden
-      ">
-
+      <div
+        className="
+          hidden
+          md:block
+          absolute
+          left-24
+          bottom-32
+          w-64
+          h-64
+          border
+          border-[#D8CEB9]
+          backdrop-blur-[1px]
+          overflow-hidden
+        "
+      >
         <img
           src="https://images.unsplash.com/photo-1511818966892-d7d671e672a2?q=80&w=800&auto=format&fit=crop"
           alt=""
@@ -304,21 +397,23 @@ function AboutPage() {
             grayscale
           "
         />
-
       </div>
 
       {/* RIGHT DRAWING FRAME */}
-      <div className="
-        absolute
-        right-24
-        top-40
-        w-56
-        h-56
-        border
-        border-[#D8CEB9]
-        overflow-hidden
-      ">
-
+      <div
+        className="
+          hidden
+          md:block
+          absolute
+          right-24
+          top-40
+          w-56
+          h-56
+          border
+          border-[#D8CEB9]
+          overflow-hidden
+        "
+      >
         <img
           src="https://images.unsplash.com/photo-1503387762-592deb58ef4e?q=80&w=800&auto=format&fit=crop"
           alt=""
@@ -330,66 +425,94 @@ function AboutPage() {
             grayscale
           "
         />
-
       </div>
 
       {/* CENTER CONTENT */}
-      {/* CONTENT */}
-<div className="relative z-10 text-center max-w-2xl">
+      <div
+        className="
+          relative
+          z-10
+          text-center
+          w-full
+          max-w-2xl
+          px-6
+          py-24
+          md:px-0
+          md:py-0
+        "
+      >
+        {/* CLOUD BACKGROUND */}
+        <div
+          className="
+            absolute
+            inset-0
+            -z-10
+            blur-3xl
+            opacity-90
+            bg-[radial-gradient(circle,rgba(255,255,255,0.96)_0%,rgba(255,255,255,0.82)_40%,rgba(255,255,255,0)_75%)]
+            scale-[1.4]
+            md:scale-[1.8]
+          "
+        />
 
-  {/* CLOUD BACKGROUND */}
-  <div
-    className="
-      absolute
-      inset-0
-      -z-10
-      blur-3xl
-      opacity-90
-      bg-[radial-gradient(circle,rgba(255,255,255,0.96)_0%,rgba(255,255,255,0.82)_40%,rgba(255,255,255,0)_75%)]
-      scale-[1.8]
-    "
-  />
         {/* SMALL LABEL */}
-        <p className="
-          uppercase
-          tracking-[0.5em]
-          text-[#7E632E]
-          text-sm
-          mb-8
-        ">
+        <p
+          className="
+            uppercase
+            tracking-[0.25em]
+            md:tracking-[0.5em]
+            text-[#7E632E]
+            text-[10px]
+            sm:text-xs
+            md:text-sm
+            mb-6
+            md:mb-8
+          "
+        >
           Remote Architecture Practice
         </p>
 
         {/* TITLE */}
-        <h1 className="
-          text-6xl
-          md:text-7xl
-          text-[#111921]
-          mb-10
-          tracking-tight
-          leading-none
-        ">
+        <h1
+          className="
+            text-4xl
+            sm:text-5xl
+            md:text-6xl
+            lg:text-7xl
+            text-[#111921]
+            mb-7
+            md:mb-10
+            tracking-tight
+            leading-none
+          "
+        >
           Aster Atelier
         </h1>
 
         {/* DESCRIPTION */}
-        <p className="
-          text-[#253847]
-          text-xl
-          leading-loose
-          max-w-3xl
-          mx-auto
-        ">
+        <p
+          className="
+            text-[#253847]
+            text-base
+            sm:text-lg
+            md:text-xl
+            leading-relaxed
+            md:leading-loose
+            max-w-3xl
+            mx-auto
+          "
+        >
           Drafting, visualization, concept modeling,
           presentation design, and architectural support
           for studios, students, and independent projects.
         </p>
-
       </div>
+
       {/* CONTACT STRIP */}
       <div
         className="
-          absolute
+          relative
+          md:absolute
           bottom-0
           left-0
           w-full
@@ -403,14 +526,17 @@ function AboutPage() {
           className="
             max-w-7xl
             mx-auto
-            px-10
+            px-4
+            sm:px-6
+            md:px-10
             py-5
             flex
             flex-col
             md:flex-row
             items-center
             justify-center
-            gap-8
+            gap-5
+            md:gap-8
           "
         >
           {/* EMAILS */}
@@ -429,23 +555,49 @@ function AboutPage() {
 
             <a
               href="mailto:vptejistha@gmail.com"
-              className="block text-white text-sm tracking-wide hover:text-[#D8CEB9] transition"
+              className="
+                block
+                text-white
+                text-xs
+                sm:text-sm
+                tracking-wide
+                hover:text-[#D8CEB9]
+                transition
+              "
             >
               vptejistha@gmail.com
             </a>
 
             <a
               href="mailto:tejistha.250barch048@sushantuniversity.edu.in"
-              className="block text-white/80 text-sm tracking-wide hover:text-[#D8CEB9] transition"
+              className="
+                block
+                text-white/80
+                text-xs
+                sm:text-sm
+                tracking-wide
+                hover:text-[#D8CEB9]
+                transition
+                break-all
+                sm:break-normal
+              "
             >
               tejistha.250barch048@sushantuniversity.edu.in
             </a>
           </div>
 
-          {/* Divider */}
-          <div className="hidden md:block w-px h-12 bg-[#D8CEB9]/60" />
+          {/* DIVIDER */}
+          <div
+            className="
+              hidden
+              md:block
+              w-px
+              h-12
+              bg-[#D8CEB9]/60
+            "
+          />
 
-          {/* Phone */}
+          {/* PHONE */}
           <div className="text-center md:text-left">
             <p
               className="
@@ -461,126 +613,233 @@ function AboutPage() {
 
             <a
               href="tel:+919599658672"
-              className="text-white text-sm tracking-wide hover:text-[#D8CEB9] transition"
+              className="
+                text-white
+                text-xs
+                sm:text-sm
+                tracking-wide
+                hover:text-[#D8CEB9]
+                transition
+              "
             >
               +91 95996 58672
             </a>
           </div>
         </div>
       </div>
-
     </div>
   );
 }
+
+
+// --------------------------------------------------
+// SERVICES PAGE
+// --------------------------------------------------
+
 function ServicesPage() {
   return (
     <div
-  className="
-    min-h-screen
-    w-full
-    flex
-    flex-col
-    items-center
-    justify-center
-    relative
-    overflow-hidden
-  "
->
+      className="
+        min-h-screen
+        w-full
+        flex
+        flex-col
+        items-center
+        justify-center
+        relative
+        overflow-hidden
+        px-4
+        py-24
+        md:px-0
+        md:py-0
+      "
+    >
+      {/* BACKGROUND IMAGE */}
+      <img
+        src={servicesBg}
+        alt=""
+        className="
+          absolute
+          inset-0
+          w-full
+          h-full
+          object-contain
+          scale-125
+          md:scale-150
+          opacity-30
+          pointer-events-none
+          select-none
+        "
+      />
 
-  {/* BACKGROUND IMAGE */}
-  <img
-    src={servicesBg}
-    alt=""
-    className="
-  absolute
-  inset-0
-  w-full
-  h-full
-  object-contain
-  scale-150
-  opacity-30
-  pointer-events-none
-  select-none
-"
-   />
-      <div className="relative z-10 flex flex-col items-center">
+      {/* CONTENT */}
+      <div
+        className="
+          relative
+          z-10
+          flex
+          flex-col
+          items-center
+          w-full
+          max-w-6xl
+        "
+      >
+        {/* HEADING */}
+        <h1
+          className="
+            text-4xl
+            sm:text-5xl
+            text-[#111921]
+            mb-10
+            md:mb-16
+            text-center
+          "
+        >
+          Services
+        </h1>
 
-      <h1 className="text-5xl text-[#111921] mb-16">
-       Services
-       </h1>
+        {/* SERVICE CARDS */}
+        <div
+          className="
+            grid
+            grid-cols-1
+            md:grid-cols-3
+            gap-6
+            md:gap-10
+            w-full
+            max-w-[320px]
+            md:max-w-none
+            md:w-auto
+          "
+        >
+          {/* DRAFTING */}
+          <div
+            className="
+              bg-[#D8CEB9]
+              p-7
+              md:p-10
+              rounded-2xl
+              w-full
+              md:w-[320px]
+            "
+          >
+            <h2 className="text-2xl mb-5 text-[#111921]">
+              Drafting
+            </h2>
 
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-10">
+            <p className="text-[#253847] leading-relaxed">
+              CAD drawings, plans, sections and elevations.
+            </p>
+          </div>
 
-        <div className="bg-[#D8CEB9] p-10 rounded-2xl w-[320px]">
-          <h2 className="text-2xl mb-5 text-[#111921]">
-            Drafting
-          </h2>
+          {/* 3D MODELING */}
+          <div
+            className="
+              bg-[#B3B2B3]
+              p-7
+              md:p-10
+              rounded-2xl
+              w-full
+              md:w-[320px]
+            "
+          >
+            <h2 className="text-2xl mb-5 text-[#111921]">
+              3D Modeling
+              <br />
+              Revit Modeling
+            </h2>
 
-          <p className="text-[#253847] leading-relaxed">
-            CAD drawings, plans, sections and elevations.
-          </p>
+            <p className="text-[#253847] leading-relaxed">
+              SketchUp concept models and Revit modeling support.
+            </p>
+          </div>
+
+          {/* RENDERING */}
+          <div
+            className="
+              bg-[#7E632E]
+              p-7
+              md:p-10
+              rounded-2xl
+              w-full
+              md:w-[320px]
+            "
+          >
+            <h2 className="text-2xl mb-5 text-white">
+              Rendering
+            </h2>
+
+            <p className="text-white leading-relaxed">
+              D5 Render visualizations and atmospheric imagery.
+            </p>
+          </div>
         </div>
-
-        <div className="bg-[#B3B2B3] p-10 rounded-2xl w-[320px]">
-          <h2 className="text-2xl mb-5 text-[#111921]">
-            3D Modeling
-          </h2>
-
-          <p className="text-[#253847] leading-relaxed">
-            SketchUp concept models.
-          </p>
-        </div>
-
-        <div className="bg-[#7E632E] p-10 rounded-2xl w-[320px]">
-          <h2 className="text-2xl mb-5 text-white">
-            Rendering
-          </h2>
-
-          <p className="text-white leading-relaxed">
-            D5 Render visualizations and atmospheric imagery.
-          </p>
-        </div>
-
       </div>
-      </div>
-      </div>
-   );
+    </div>
+  );
 }
-import {
-  CLOUD_NAME,
-  UPLOAD_PRESET,
-} from "./cloudinary";
+
+
+// --------------------------------------------------
+// PORTFOLIO PAGE
+// --------------------------------------------------
+
 function PortfolioPage() {
   const [showAdmin, setShowAdmin] = useState(false);
+
   const [adminUnlocked, setAdminUnlocked] = useState(
-  localStorage.getItem("adminUnlocked") === "true"
-);
+    localStorage.getItem("adminUnlocked") === "true"
+  );
 
   const [projects, setProjects] = useState([]);
 
-useEffect(() => {
-  const loadProjects = async () => {
-    const snapshot =
-      await getDocs(
-        collection(db, "projects")
-      );
+  useEffect(() => {
+    const loadProjects = async () => {
+      try {
+        const snapshot = await getDocs(
+          collection(db, "projects")
+        );
 
-    const data =
-      snapshot.docs.map(doc => ({
-        id: doc.id,
-        ...doc.data()
-      }));
+        const data = snapshot.docs.map((document) => ({
+          id: document.id,
+          ...document.data(),
+        }));
 
-    setProjects(data);
-  };
+        setProjects(data);
+      } catch (error) {
+        console.error("Error loading projects:", error);
+      }
+    };
 
-  loadProjects();
-}, []);
+    loadProjects();
+  }, []);
+
   return (
-    <div className="max-w-6xl w-full relative mx-auto">
-
+    <div
+      className="
+        max-w-6xl
+        w-full
+        relative
+        mx-auto
+        px-4
+        sm:px-6
+        md:px-0
+        pb-28
+      "
+    >
       {/* TITLE */}
-      <h1 className="text-5xl text-[#111921] mb-12 text-center mt-20">
+      <h1
+        className="
+          text-4xl
+          sm:text-5xl
+          text-[#111921]
+          mb-10
+          md:mb-12
+          text-center
+          mt-24
+          md:mt-20
+        "
+      >
         Portfolio
       </h1>
 
@@ -589,13 +848,15 @@ useEffect(() => {
         onClick={() => setShowAdmin(true)}
         className="
           absolute
-          top-0
-          right-0
+          top-5
+          right-4
+          md:top-0
+          md:right-0
           text-xs
           tracking-[0.3em]
           uppercase
           text-[#7E632E]
-          opacity-40
+          opacity-60
           hover:opacity-100
           transition
         "
@@ -604,12 +865,18 @@ useEffect(() => {
       </button>
 
       {/* PROJECT GRID */}
-      <div className="grid md:grid-cols-2 gap-8">
-
+      <div
+        className="
+          grid
+          grid-cols-1
+          md:grid-cols-2
+          gap-6
+          md:gap-8
+        "
+      >
         {projects.map((project, index) => (
-
           <div
-            key={index}
+            key={project.id || index}
             className="
               bg-white
               rounded-2xl
@@ -622,155 +889,187 @@ useEffect(() => {
               duration-300
             "
           >
-
             {/* THUMBNAIL */}
-            <img
-              src={project.thumbnail}
-              alt={project.title}
-              className="
-                w-full
-                h-64
-                object-cover
-              "
-            />
+            {project.thumbnail && (
+              <img
+                src={project.thumbnail}
+                alt={project.title}
+                className="
+                  w-full
+                  h-52
+                  sm:h-64
+                  object-cover
+                "
+              />
+            )}
 
             {/* CONTENT */}
-            <div className="p-6">
-
-              <h2 className="text-2xl text-[#111921]">
+            <div className="p-5 sm:p-6">
+              <h2
+                className="
+                  text-xl
+                  sm:text-2xl
+                  text-[#111921]
+                  break-words
+                "
+              >
                 {project.title}
               </h2>
 
-              <p className="text-[#253847] mt-3">
+              <p
+                className="
+                  text-[#253847]
+                  mt-3
+                  text-sm
+                  sm:text-base
+                  leading-relaxed
+                "
+              >
                 {project.description}
               </p>
 
-             {/* BUTTONS */}
-<div className="flex gap-3 mt-6 flex-wrap">
+              {/* BUTTONS */}
+              <div
+                className="
+                  flex
+                  gap-3
+                  mt-6
+                  flex-wrap
+                "
+              >
+                {/* OPEN PROJECT FILE */}
+                <a
+                  href={project.file}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="
+                    bg-[#253847]
+                    text-white
+                    px-4
+                    sm:px-5
+                    py-2
+                    rounded-lg
+                    text-sm
+                    sm:text-base
+                    text-center
+                    hover:bg-[#111921]
+                    transition
+                  "
+                >
+                  {project.type === "video" ? "Watch Video" : "Open PDF"}
+                </a>
 
-  {/* OPEN PDF */}
-  <a
-    href={project.file}
-    target="_blank"
-    rel="noopener noreferrer"
-    className="
-      bg-[#253847]
-      text-white
-      px-5
-      py-2
-      rounded-lg
-    "
-  >
-    Open PDF
-  </a>
+                {/* ADMIN ONLY BUTTONS */}
+                {adminUnlocked === true && (
+                  <>
+                    {/* EDIT */}
+                    <button
+                      onClick={() => {
+                        const adminPassword = prompt(
+                          "Enter admin password"
+                        );
 
-  {/* ADMIN ONLY BUTTONS */}
-  {adminUnlocked === true && (
+                        if (adminPassword !== "tsstudio123") {
+                          alert("Access denied");
+                          return;
+                        }
 
-    <>
+                        localStorage.setItem(
+                          "editingProject",
+                          JSON.stringify(project)
+                        );
 
-      {/* EDIT */}
-      <button
-        onClick={() => {
+                        setShowAdmin(true);
+                      }}
+                      className="
+                        bg-[#7E632E]
+                        text-white
+                        px-4
+                        sm:px-5
+                        py-2
+                        rounded-lg
+                        text-sm
+                        sm:text-base
+                        hover:opacity-90
+                        transition
+                      "
+                    >
+                      Edit
+                    </button>
 
-          const adminPassword =
-            prompt("Enter admin password");
+                    {/* DELETE */}
+                    <button
+                      onClick={async () => {
+                        const adminPassword = prompt(
+                          "Enter admin password"
+                        );
 
-          if (adminPassword !== "tsstudio123") {
-            alert("Access denied");
-            return;
-          }
+                        if (adminPassword !== "tsstudio123") {
+                          alert("Access denied");
+                          return;
+                        }
 
-          setShowAdmin(true);
+                        const confirmed = window.confirm(
+                          "Delete this project?"
+                        );
 
-          localStorage.setItem(
-            "editingProject",
-            JSON.stringify(project)
-          );
-        }}
-        className="
-          bg-[#7E632E]
-          text-white
-          px-5
-          py-2
-          rounded-lg
-        "
-      >
-        Edit
-      </button>
+                        if (!confirmed) return;
 
-      {/* DELETE */}
-      <button
-  onClick={async () => {
+                        try {
+                          await deleteDoc(
+                            doc(db, "projects", project.id)
+                          );
 
-    const adminPassword =
-      prompt("Enter admin password");
-
-    if (adminPassword !== "tsstudio123") {
-      alert("Access denied");
-      return;
-    }
-
-    const confirmed =
-      window.confirm(
-        "Delete this project?"
-      );
-
-    if (!confirmed) return;
-
-    await deleteDoc(
-      doc(
-        db,
-        "projects",
-        project.id
-      )
-    );
-
-    setProjects(
-      projects.filter(
-        (p) => p.id !== project.id
-      )
-    );
-
-  }}
-  className="
-    bg-[#111921]
-    text-white
-    px-5
-    py-2
-    rounded-lg
-  "
->
-  Delete
-</button>
-
-    </>
-
-  )}
-
-</div>
-
+                          setProjects((currentProjects) =>
+                            currentProjects.filter(
+                              (p) => p.id !== project.id
+                            )
+                          );
+                        } catch (error) {
+                          console.error(error);
+                          alert("Could not delete project.");
+                        }
+                      }}
+                      className="
+                        bg-[#111921]
+                        text-white
+                        px-4
+                        sm:px-5
+                        py-2
+                        rounded-lg
+                        text-sm
+                        sm:text-base
+                        hover:opacity-90
+                        transition
+                      "
+                    >
+                      Delete
+                    </button>
+                  </>
+                )}
+              </div>
             </div>
-
           </div>
-
         ))}
-
       </div>
 
       {/* ADMIN MODAL */}
       {showAdmin && (
         <AdminPanel
-  onClose={() => setShowAdmin(false)}
-  projects={projects}
-  setProjects={setProjects}
-  setAdminUnlocked={setAdminUnlocked}
-/>
+          onClose={() => setShowAdmin(false)}
+          projects={projects}
+          setProjects={setProjects}
+          setAdminUnlocked={setAdminUnlocked}
+        />
       )}
-
     </div>
   );
 }
+
+
+// --------------------------------------------------
+// ADMIN PANEL
+// --------------------------------------------------
 
 function AdminPanel({
   onClose,
@@ -778,13 +1077,19 @@ function AdminPanel({
   setProjects,
   setAdminUnlocked,
 }) {
-
   const [password, setPassword] = useState("");
   const [authenticated, setAuthenticated] = useState(false);
 
-  const editingProject = JSON.parse(
-    localStorage.getItem("editingProject")
-  );
+  // Safely retrieve the project currently being edited.
+  const [editingProject] = useState(() => {
+    try {
+      const savedProject = localStorage.getItem("editingProject");
+      return savedProject ? JSON.parse(savedProject) : null;
+    } catch (error) {
+      console.error("Could not read editing project:", error);
+      return null;
+    }
+  });
 
   const [title, setTitle] = useState(
     editingProject?.title || ""
@@ -802,126 +1107,149 @@ function AdminPanel({
     editingProject?.thumbnail || ""
   );
 
- const addProject = async () => {
+  // SAVE OR UPDATE PROJECT
+  const addProject = async () => {
+    if (!title.trim() || !description.trim() || !file) {
+      alert("Please enter a title, description and upload a project file.");
+      return;
+    }
 
-  if (!title || !description || !file)
-    return;
+    const projectData = {
+      title: title.trim(),
+      description: description.trim(),
+      file,
+      thumbnail,
+      type: file.toLowerCase().includes(".mp4") ||
+        file.toLowerCase().includes(".webm") ||
+        file.toLowerCase().includes(".mov")
+          ? "video"
+          : "pdf",
+    };
 
-  const projectData = {
-  title,
-  description,
-  file,
-  thumbnail,
-  type:
-    file.includes(".mp4")
-      ? "video"
-      : "pdf"
-};
-
-  try {
-
-    if (editingProject?.id) {
-
-      await updateDoc(
-        doc(
-          db,
-          "projects",
-          editingProject.id
-        ),
-        projectData
-      );
-
-      setProjects(
-        projects.map((p) =>
-          p.id === editingProject.id
-            ? {
-                ...projectData,
-                id: p.id,
-              }
-            : p
-        )
-      );
-
-    } else {
-
-      const newDoc =
-        await addDoc(
-          collection(
-            db,
-            "projects"
-          ),
+    try {
+      if (editingProject?.id) {
+        // UPDATE EXISTING PROJECT
+        await updateDoc(
+          doc(db, "projects", editingProject.id),
           projectData
         );
 
-      setProjects([
-        ...projects,
-        {
-          id: newDoc.id,
-          ...projectData,
-        },
-      ]);
+        setProjects((currentProjects) =>
+          currentProjects.map((p) =>
+            p.id === editingProject.id
+              ? {
+                  ...projectData,
+                  id: p.id,
+                }
+              : p
+          )
+        );
+      } else {
+        // ADD NEW PROJECT
+        const newDoc = await addDoc(
+          collection(db, "projects"),
+          projectData
+        );
+
+        setProjects((currentProjects) => [
+          ...currentProjects,
+          {
+            id: newDoc.id,
+            ...projectData,
+          },
+        ]);
+      }
+
+      localStorage.removeItem("editingProject");
+
+      setTitle("");
+      setDescription("");
+      setFile("");
+      setThumbnail("");
+
+      onClose();
+    } catch (error) {
+      console.error("Could not save project:", error);
+      alert("Could not save project.");
     }
-
-    localStorage.removeItem(
-      "editingProject"
-    );
-
-    setTitle("");
-    setDescription("");
-    setFile("");
-    setThumbnail("");
-
-    onClose();
-
-  } catch (err) {
-
-    console.log(err);
-
-    alert(
-      "Could not save project."
-    );
-  }
-};
+  };
 
   return (
-    <div className="
-      fixed
-      inset-0
-      bg-black/40
-      flex
-      items-center
-      justify-center
-      z-50
-    ">
-
-      <div className="
-        bg-[#F5F3EF]
-        p-10
-        rounded-2xl
-        w-[500px]
-        shadow-2xl
-      ">
-
+    <div
+      className="
+        fixed
+        inset-0
+        bg-black/40
+        flex
+        items-center
+        justify-center
+        z-50
+        p-4
+        overflow-y-auto
+      "
+    >
+      <div
+        className="
+          bg-[#F5F3EF]
+          p-5
+          sm:p-8
+          md:p-10
+          rounded-2xl
+          w-full
+          max-w-[500px]
+          max-h-[90dvh]
+          overflow-y-auto
+          shadow-2xl
+        "
+      >
         {!authenticated ? (
-
+          // LOGIN SCREEN
           <div className="space-y-4">
+            <div className="flex justify-between items-center gap-4">
+              <h2 className="text-2xl text-[#111921]">
+                Admin Access
+              </h2>
 
-            <h2 className="text-2xl text-[#111921]">
-              Admin Access
-            </h2>
+              <button
+                onClick={onClose}
+                className="
+                  text-xl
+                  text-[#111921]
+                  hover:opacity-60
+                  transition
+                "
+              >
+                ✕
+              </button>
+            </div>
 
             <input
               type="password"
               placeholder="Password"
               value={password}
-              onChange={(e) =>
-                setPassword(e.target.value)
-              }
+              onChange={(e) => setPassword(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") {
+                  if (password === "tsstudio123") {
+                    setAuthenticated(true);
+
+                    localStorage.setItem(
+                      "adminUnlocked",
+                      "true"
+                    );
+
+                    setAdminUnlocked(true);
+                  } else {
+                    alert("Wrong password");
+                  }
+                }
+              }}
               className="
                 w-full
                 p-3
                 rounded-lg
                 border
+                text-base
               "
             />
 
@@ -930,12 +1258,12 @@ function AdminPanel({
                 if (password === "tsstudio123") {
                   setAuthenticated(true);
 
-                localStorage.setItem(
-                "adminUnlocked",
-                "true"
-              );
+                  localStorage.setItem(
+                    "adminUnlocked",
+                    "true"
+                  );
 
-              setAdminUnlocked(true);
+                  setAdminUnlocked(true);
                 } else {
                   alert("Wrong password");
                 }
@@ -946,42 +1274,44 @@ function AdminPanel({
                 px-6
                 py-3
                 rounded-lg
+                hover:opacity-90
+                transition
               "
             >
               Enter
             </button>
-
           </div>
-
         ) : (
-
+          // ADMIN FORM
           <div className="space-y-4">
-
-            <div className="
-              flex
-              justify-between
-              items-center
-            ">
-
-              <h2 className="text-2xl text-[#111921]">
-                {editingProject
-                  ? "Edit Project"
-                  : "Add Project"}
+            {/* HEADER */}
+            <div
+              className="
+                flex
+                justify-between
+                items-center
+                gap-4
+              "
+            >
+              <h2 className="text-xl sm:text-2xl text-[#111921]">
+                {editingProject ? "Edit Project" : "Add Project"}
               </h2>
 
               <button
                 onClick={() => {
-                  localStorage.removeItem(
-                    "editingProject"
-                  );
-
+                  localStorage.removeItem("editingProject");
                   onClose();
                 }}
-                className="text-xl"
+                className="
+                  text-xl
+                  text-[#111921]
+                  hover:opacity-60
+                  transition
+                  shrink-0
+                "
               >
                 ✕
               </button>
-
             </div>
 
             {/* TITLE */}
@@ -989,14 +1319,13 @@ function AdminPanel({
               type="text"
               placeholder="Project Title"
               value={title}
-              onChange={(e) =>
-                setTitle(e.target.value)
-              }
+              onChange={(e) => setTitle(e.target.value)}
               className="
                 w-full
                 p-3
                 rounded-lg
                 border
+                text-base
               "
             />
 
@@ -1004,169 +1333,179 @@ function AdminPanel({
             <textarea
               placeholder="Project Description"
               value={description}
-              onChange={(e) =>
-                setDescription(e.target.value)
-              }
+              onChange={(e) => setDescription(e.target.value)}
               className="
                 w-full
                 p-3
                 rounded-lg
                 border
                 h-28
+                text-base
               "
             />
 
-           {/* PDF */}
-<input
-  type="file"
-  accept=".pdf,video/mp4,video/webm,video/quicktime"
-onChange={async (e) => {
-  try {
-    const uploadedFile = e.target.files[0];
+            {/* PDF / VIDEO UPLOAD */}
+            <div className="space-y-2">
+              <label className="block text-[#253847] font-medium">
+                Project File (PDF / Video)
+              </label>
 
-    if (!uploadedFile) return;
+              <input
+                type="file"
+                accept=".pdf,video/mp4,video/webm,video/quicktime"
+                onChange={async (e) => {
+                  try {
+                    const uploadedFile = e.target.files[0];
 
-    const formData = new FormData();
+                    if (!uploadedFile) return;
 
-    formData.append("file", uploadedFile);
-    formData.append(
-      "upload_preset",
-      UPLOAD_PRESET
-    );
+                    const formData = new FormData();
 
-    let endpoint;
+                    formData.append("file", uploadedFile);
 
-    if (
-      uploadedFile.type ===
-      "application/pdf"
-    ) {
-      endpoint = "raw/upload";
-    }
-    else if (
-      uploadedFile.type.startsWith(
-        "video"
-      )
-    ) {
-      endpoint = "video/upload";
-    }
-    else {
-      alert("Unsupported file");
-      return;
-    }
+                    formData.append(
+                      "upload_preset",
+                      UPLOAD_PRESET
+                    );
 
-    console.log(
-      "TYPE:",
-      uploadedFile.type
-    );
+                    let endpoint;
 
-    console.log(
-      "ENDPOINT:",
-      endpoint
-    );
+                    if (uploadedFile.type === "application/pdf") {
+                      endpoint = "raw/upload";
+                    } else if (
+                      uploadedFile.type.startsWith("video")
+                    ) {
+                      endpoint = "video/upload";
+                    } else {
+                      alert("Unsupported file");
+                      return;
+                    }
 
-    const response =
-      await fetch(
-        `https://api.cloudinary.com/v1_1/${CLOUD_NAME}/${endpoint}`,
-        {
-          method: "POST",
-          body: formData,
-        }
-      );
+                    console.log("TYPE:", uploadedFile.type);
+                    console.log("ENDPOINT:", endpoint);
 
-    const data =
-      await response.json();
+                    const response = await fetch(
+                      `https://api.cloudinary.com/v1_1/${CLOUD_NAME}/${endpoint}`,
+                      {
+                        method: "POST",
+                        body: formData,
+                      }
+                    );
 
-    console.log(
-      "DATA:",
-      data
-    );
+                    const data = await response.json();
 
-    if (data.error) {
-      throw new Error(
-        data.error.message
-      );
-    }
+                    console.log("DATA:", data);
 
-    setFile(
-      data.secure_url
-    );
+                    if (!response.ok || data.error) {
+                      throw new Error(
+                        data.error?.message || "File upload failed"
+                      );
+                    }
 
-  // Videos get an automatic thumbnail.
-// PDFs will use a separately uploaded preview image.
+                    setFile(data.secure_url);
 
-if (uploadedFile.type.startsWith("video")) {
-  const thumbnailURL =
-    `https://res.cloudinary.com/${CLOUD_NAME}/video/upload/so_0/${data.public_id}.jpg`;
+                    // Videos get an automatic thumbnail.
+                    // PDFs use a separately uploaded preview image.
+                    if (uploadedFile.type.startsWith("video")) {
+                      const thumbnailURL =
+                        `https://res.cloudinary.com/${CLOUD_NAME}/video/upload/so_0/${data.public_id}.jpg`;
 
-  setThumbnail(thumbnailURL);
-}
-  }
-  catch (err) {
-    console.error(err);
-    alert(err.message);
-  }
-}}
-  className="
-    w-full
-    p-3
-    rounded-lg
-    border
-    bg-white
-  "
-/>
+                      setThumbnail(thumbnailURL);
+                    }
+                  } catch (error) {
+                    console.error(error);
+                    alert(error.message);
+                  }
+                }}
+                className="
+                  w-full
+                  p-3
+                  rounded-lg
+                  border
+                  bg-white
+                  text-sm
+                "
+              />
 
-{/* PROJECT THUMBNAIL */}
-<div className="space-y-2">
+              {file && (
+                <p className="text-xs text-[#253847] break-all">
+                  Project file uploaded successfully.
+                </p>
+              )}
+            </div>
 
-  <label className="block text-[#253847] font-medium">
-    Project Preview Image (JPG / PNG)
-  </label>
+            {/* PROJECT THUMBNAIL */}
+            <div className="space-y-2">
+              <label className="block text-[#253847] font-medium">
+                Project Preview Image (JPG / PNG)
+              </label>
 
-  <input
-    type="file"
-    accept="image/jpeg,image/png,image/webp"
-    onChange={async (e) => {
-      try {
-        const imageFile = e.target.files[0];
-        if (!imageFile) return;
+              <input
+                type="file"
+                accept="image/jpeg,image/png,image/webp"
+                onChange={async (e) => {
+                  try {
+                    const imageFile = e.target.files[0];
 
-        const formData = new FormData();
-        formData.append("file", imageFile);
-        formData.append("upload_preset", UPLOAD_PRESET);
+                    if (!imageFile) return;
 
-        const response = await fetch(
-          `https://api.cloudinary.com/v1_1/${CLOUD_NAME}/image/upload`,
-          {
-            method: "POST",
-            body: formData,
-          }
-        );
+                    const formData = new FormData();
 
-        const data = await response.json();
+                    formData.append("file", imageFile);
 
-        if (!response.ok) {
-          throw new Error(data.error?.message || "Upload failed");
-        }
+                    formData.append(
+                      "upload_preset",
+                      UPLOAD_PRESET
+                    );
 
-        setThumbnail(data.secure_url);
-        alert("Preview image uploaded!");
-      } catch (err) {
-        console.error(err);
-        alert(err.message);
-      }
-    }}
-    className="w-full p-3 rounded-lg border bg-white"
-  />
+                    const response = await fetch(
+                      `https://api.cloudinary.com/v1_1/${CLOUD_NAME}/image/upload`,
+                      {
+                        method: "POST",
+                        body: formData,
+                      }
+                    );
 
-  {thumbnail && (
-    <img
-      src={thumbnail}
-      alt="Project preview"
-      className="w-full h-40 object-cover rounded-lg"
-    />
-  )}
+                    const data = await response.json();
 
-</div>
+                    if (!response.ok || data.error) {
+                      throw new Error(
+                        data.error?.message || "Image upload failed"
+                      );
+                    }
+
+                    setThumbnail(data.secure_url);
+
+                    alert("Preview image uploaded!");
+                  } catch (error) {
+                    console.error(error);
+                    alert(error.message);
+                  }
+                }}
+                className="
+                  w-full
+                  p-3
+                  rounded-lg
+                  border
+                  bg-white
+                  text-sm
+                "
+              />
+
+              {/* THUMBNAIL PREVIEW */}
+              {thumbnail && (
+                <img
+                  src={thumbnail}
+                  alt="Project preview"
+                  className="
+                    w-full
+                    h-40
+                    object-cover
+                    rounded-lg
+                  "
+                />
+              )}
+            </div>
 
             {/* SAVE */}
             <button
@@ -1177,19 +1516,17 @@ if (uploadedFile.type.startsWith("video")) {
                 px-6
                 py-3
                 rounded-lg
+                w-full
+                sm:w-auto
+                hover:opacity-90
+                transition
               "
             >
-              {editingProject
-                ? "Save Changes"
-                : "Add Project"}
+              {editingProject ? "Save Changes" : "Add Project"}
             </button>
-
           </div>
-
         )}
-
       </div>
-
     </div>
   );
 }
